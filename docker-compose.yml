@@ -1,0 +1,12 @@
+services:
+  cookie-qr:
+    platform: linux/amd64
+    build:
+      context: .
+    image: 115-cookie-qr:amd64
+    ports:
+      - "7765:7765"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 7765
+    restart: unless-stopped

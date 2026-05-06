@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>115 扫码获取 Cookie</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f7f8fa;
+        --panel: #ffffff;
+        --text: #1f2937;
+        --muted: #64748b;
+        --line: #dbe1ea;
+        --primary: #2563eb;
+        --primary-dark: #1d4ed8;
+        --danger: #dc2626;
+        --success: #15803d;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+      }
+
+      main {
+        width: min(920px, calc(100% - 32px));
+        margin: 32px auto;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: 28px;
+        font-weight: 700;
+      }
+
+      .subtitle {
+        margin: 0 0 20px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 300px 1fr;
+        gap: 16px;
+        align-items: start;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 16px;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      textarea {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #fff;
+        color: var(--text);
+        font: inherit;
+      }
+
+      textarea {
+        min-height: 120px;
+        margin-top: 8px;
+        padding: 10px;
+        resize: vertical;
+        font-family:
+          ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          Consolas,
+          monospace;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      button {
+        height: 40px;
+        border: 0;
+        border-radius: 6px;
+        padding: 0 14px;
+        background: var(--primary);
+        color: #fff;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 600;
+      }
+
+      button:hover {
+        background: var(--primary-dark);
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+      }
+
+      .ghost {
+        border: 1px solid var(--line);
+        background: #fff;
+        color: var(--text);
+      }
+
+      .ghost:hover {
+        background: #f1f5f9;
+      }
+
+      .actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+        flex-wrap: wrap;
+      }
+
+      .combo {
+        position: relative;
+      }
+
+      .combo-trigger {
+        width: 100%;
+        height: 40px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #fff;
+        color: var(--text);
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        cursor: pointer;
+        font: inherit;
+      }
+
+      .combo-trigger:hover {
+        background: #f8fafc;
+      }
+
+      .combo-trigger:focus-visible {
+        outline: 2px solid rgba(37, 99, 235, 0.35);
+        outline-offset: 1px;
+      }
+
+      .combo-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        text-align: left;
+      }
+
+      .combo-caret {
+        color: var(--muted);
+        flex: 0 0 auto;
+      }
+
+      .combo-menu {
+        position: absolute;
+        z-index: 20;
+        left: 0;
+        right: 0;
+        top: calc(100% + 6px);
+        max-height: 240px;
+        overflow-y: auto;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #fff;
+        box-shadow: 0 12px 24px rgba(15, 23, 42, 0.12);
+      }
+
+      .combo-item {
+        width: 100%;
+        border: 0;
+        border-radius: 0;
+        background: #fff;
+        color: var(--text);
+        text-align: left;
+        height: auto;
+        min-height: 40px;
+        padding: 10px 12px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .combo-item:hover {
+        background: #eff6ff;
+      }
+
+      .combo-item.is-active {
+        background: #dbeafe;
+        color: var(--primary-dark);
+      }
+
+      .qr-box {
+        display: grid;
+        place-items: center;
+        width: 260px;
+        height: 260px;
+        margin: 16px auto 8px;
+        border: 1px dashed var(--line);
+        border-radius: 8px;
+        background: #fff;
+      }
+
+      .qr-box img {
+        width: 220px;
+        height: 220px;
+      }
+
+      .placeholder {
+        color: var(--muted);
+        text-align: center;
+        line-height: 1.6;
+      }
+
+      .status {
+        min-height: 24px;
+        margin-top: 10px;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      .status.success {
+        color: var(--success);
+      }
+
+      .status.error {
+        color: var(--danger);
+      }
+
+      .result-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 4px;
+      }
+
+      .result-title h2 {
+        margin: 0;
+        font-size: 18px;
+      }
+
+      .note {
+        margin: 12px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.6;
+      }
+
+      @media (max-width: 760px) {
+        main {
+          width: calc(100% - 20px);
+          margin: 20px auto;
+        }
+
+        .layout {
+          grid-template-columns: 1fr;
+        }
+
+        .qr-box {
+          width: 100%;
+          max-width: 280px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>115 扫码获取 Cookie</h1>
+      <p class="subtitle">本地页面只负责展示二维码和结果；Cookie 不会保存到文件。请不要把 Cookie 发给不可信的人。</p>
+
+      <div class="layout">
+        <section class="panel">
+          <label for="appTrigger">登录客户端</label>
+          <div class="combo" id="appCombo">
+            <button id="appTrigger" class="combo-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span id="appLabel" class="combo-label">加载中...</span>
+              <span class="combo-caret">▾</span>
+            </button>
+            <div id="appMenu" class="combo-menu" role="listbox" hidden></div>
+          </div>
+          <div class="actions">
+            <button id="startBtn" type="button">生成二维码</button>
+            <button id="stopBtn" type="button" class="ghost" disabled>停止</button>
+          </div>
+
+          <div class="qr-box" id="qrBox">
+            <div class="placeholder">点击生成二维码后<br />用 115 App 扫码</div>
+          </div>
+          <div id="status" class="status">未开始</div>
+        </section>
+
+        <section class="panel">
+          <div class="result-title">
+            <h2>Cookie</h2>
+            <button id="copyCookieBtn" type="button" class="ghost" disabled>复制 Cookie</button>
+          </div>
+          <textarea id="cookieText" readonly placeholder="扫码确认后会显示 Cookie 字符串"></textarea>
+
+          <div class="result-title" style="margin-top: 18px">
+            <h2>Cookie JSON</h2>
+            <button id="copyJsonBtn" type="button" class="ghost" disabled>复制 JSON</button>
+          </div>
+          <textarea id="cookieJson" readonly placeholder="可选：浏览器扩展常用的 Cookie JSON 格式"></textarea>
+          <p class="note">如果二维码过期，重新生成即可。支持文档中列出的全部客户端类型，默认使用“115生活(支付宝小程序)”。</p>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const appCombo = document.querySelector("#appCombo");
+      const appTrigger = document.querySelector("#appTrigger");
+      const appLabel = document.querySelector("#appLabel");
+      const appMenu = document.querySelector("#appMenu");
+      const startBtn = document.querySelector("#startBtn");
+      const stopBtn = document.querySelector("#stopBtn");
+      const qrBox = document.querySelector("#qrBox");
+      const statusEl = document.querySelector("#status");
+      const cookieText = document.querySelector("#cookieText");
+      const cookieJson = document.querySelector("#cookieJson");
+      const copyCookieBtn = document.querySelector("#copyCookieBtn");
+      const copyJsonBtn = document.querySelector("#copyJsonBtn");
+
+      const APP_OPTIONS = {
+        web: "网页版",
+        android: "115生活(Android端)",
+        "115android": "115(Android端)",
+        ios: "115生活(iOS端)",
+        "115ipad": "115(iPad端)",
+        tv: "115网盘(Android电视端)",
+        alipaymini: "115生活(支付宝小程序)",
+        wechatmini: "115生活(微信小程序)",
+        qandroid: "115管理(Android端)",
+        "115ios": "115(iOS端)",
+        harmony: "115生活(鸿蒙端)",
+        ipad: "115生活(iPad端)",
+        qios: "115管理(iOS端)",
+        qipad: "115管理(iPad端)",
+        linux: "115网盘(Linux端)",
+        mac: "115网盘(macOS端)",
+        windows: "115网盘(Windows端)"
+      };
+
+      const DEFAULT_APP = "alipaymini";
+      let pollTimer = null;
+      let currentLogin = null;
+      let appValue = DEFAULT_APP;
+      let appOptions = { ...APP_OPTIONS };
+      let menuOpen = false;
+
+      function setStatus(text, type = "") {
+        statusEl.textContent = text;
+        statusEl.className = `status ${type}`.trim();
+      }
+
+      function setBusy(isBusy) {
+        startBtn.disabled = isBusy;
+        stopBtn.disabled = !isBusy;
+      }
+
+      function stopPolling(message = "已停止") {
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+        currentLogin = null;
+        setBusy(false);
+        setStatus(message);
+      }
+
+      function openMenu() {
+        appMenu.hidden = false;
+        appTrigger.setAttribute("aria-expanded", "true");
+        menuOpen = true;
+      }
+
+      function closeMenu() {
+        appMenu.hidden = true;
+        appTrigger.setAttribute("aria-expanded", "false");
+        menuOpen = false;
+      }
+
+      function renderApps() {
+        appMenu.innerHTML = Object.entries(appOptions)
+          .map(
+            ([value, label]) => `
+              <button type="button" class="combo-item${value === appValue ? " is-active" : ""}" data-value="${value}">
+                ${label}
+              </button>
+            `
+          )
+          .join("");
+        appLabel.textContent = appOptions[appValue] || "选择客户端";
+      }
+
+      async function api(path, options = {}) {
+        const response = await fetch(path, {
+          ...options,
+          headers: {
+            "content-type": "application/json",
+            ...(options.headers || {})
+          }
+        });
+        const data = await response.json();
+        if (!response.ok || data.ok === false) {
+          throw new Error(data.message || "请求失败");
+        }
+        return data;
+      }
+
+      async function loadApps() {
+        try {
+          const data = await api("/api/apps");
+          appOptions = data.apps && Object.keys(data.apps).length ? data.apps : APP_OPTIONS;
+          appValue = data.defaultApp && appOptions[data.defaultApp] ? data.defaultApp : appValue;
+        } catch {
+          appOptions = APP_OPTIONS;
+        }
+        if (!appOptions[appValue]) {
+          appValue = appOptions[DEFAULT_APP] ? DEFAULT_APP : Object.keys(appOptions)[0];
+        }
+        renderApps();
+      }
+
+      async function startLogin() {
+        stopPolling("正在生成二维码...");
+        setBusy(true);
+        cookieText.value = "";
+        cookieJson.value = "";
+        copyCookieBtn.disabled = true;
+        copyJsonBtn.disabled = true;
+
+        try {
+          const login = await api("/api/qrcode/start", {
+            method: "POST",
+            body: JSON.stringify({ app: appValue })
+          });
+          currentLogin = login;
+          qrBox.innerHTML = `<img alt="115 登录二维码" src="${login.qrcodeUrl}&t=${Date.now()}" />`;
+          setStatus("等待扫码");
+          pollTimer = setInterval(pollStatus, 1500);
+          await pollStatus();
+        } catch (error) {
+          qrBox.innerHTML = '<div class="placeholder">二维码生成失败</div>';
+          setStatus(error.message, "error");
+          setBusy(false);
+        }
+      }
+
+      async function pollStatus() {
+        if (!currentLogin) return;
+        try {
+          const params = new URLSearchParams({
+            uid: currentLogin.uid,
+            time: currentLogin.time,
+            sign: currentLogin.sign
+          });
+          const data = await api(`/api/qrcode/status?${params}`);
+          setStatus(data.text, data.status === 2 ? "success" : "");
+
+          if (data.status === 2) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+            await finishLogin();
+          } else if (data.status < 0) {
+            stopPolling(data.text);
+            statusEl.classList.add("error");
+          }
+        } catch (error) {
+          stopPolling(error.message);
+          statusEl.classList.add("error");
+        }
+      }
+
+      async function finishLogin() {
+        if (!currentLogin) return;
+        try {
+          const data = await api("/api/qrcode/login", {
+            method: "POST",
+            body: JSON.stringify({ app: currentLogin.app, uid: currentLogin.uid })
+          });
+          cookieText.value = data.cookieText;
+          cookieJson.value = JSON.stringify(data.cookieJson, null, 2);
+          copyCookieBtn.disabled = false;
+          copyJsonBtn.disabled = false;
+          currentLogin = null;
+          setBusy(false);
+          setStatus("获取成功", "success");
+        } catch (error) {
+          stopPolling(error.message);
+          statusEl.classList.add("error");
+        }
+      }
+
+      async function copyValue(textarea, button) {
+        if (!textarea.value) return;
+        let copied = false;
+        try {
+          if (navigator.clipboard?.writeText && window.isSecureContext) {
+            await navigator.clipboard.writeText(textarea.value);
+            copied = true;
+          }
+        } catch {
+          copied = false;
+        }
+
+        if (!copied) {
+          textarea.focus();
+          textarea.select();
+          textarea.setSelectionRange(0, textarea.value.length);
+          copied = document.execCommand("copy");
+          window.getSelection()?.removeAllRanges();
+        }
+
+        const original = button.textContent;
+        button.textContent = copied ? "已复制" : "复制失败";
+        if (!copied) {
+          setStatus("复制失败，请手动选择内容复制", "error");
+        }
+        setTimeout(() => {
+          button.textContent = original;
+        }, 1200);
+      }
+
+      appTrigger.addEventListener("click", () => {
+        if (menuOpen) {
+          closeMenu();
+          return;
+        }
+        openMenu();
+      });
+
+      appMenu.addEventListener("click", (event) => {
+        const item = event.target.closest("[data-value]");
+        if (!item) return;
+        appValue = item.dataset.value;
+        renderApps();
+        closeMenu();
+      });
+
+      document.addEventListener("click", (event) => {
+        if (!appCombo.contains(event.target)) {
+          closeMenu();
+        }
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          closeMenu();
+        }
+      });
+
+      startBtn.addEventListener("click", startLogin);
+      stopBtn.addEventListener("click", () => stopPolling());
+      copyCookieBtn.addEventListener("click", () => copyValue(cookieText, copyCookieBtn));
+      copyJsonBtn.addEventListener("click", () => copyValue(cookieJson, copyJsonBtn));
+
+      loadApps().catch((error) => setStatus(error.message, "error"));
+    </script>
+  </body>
+</html>
